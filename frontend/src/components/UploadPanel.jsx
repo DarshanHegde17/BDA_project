@@ -1,5 +1,5 @@
-import React, { useRef, useState } from "react";
-import { ArrowRight, FileImage, Sparkles, Upload } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowRight, FileImage, Loader2, Sparkles, Upload, X } from "lucide-react";
 
 export default function UploadPanel({
   samples,
@@ -9,16 +9,33 @@ export default function UploadPanel({
 }) {
   const fileInputRef = useRef(null);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
   const [dragging, setDragging] = useState(false);
   const [sequence, setSequence] = useState("Contrast-Enhanced T1");
   const [plane, setPlane] = useState("Axial");
   const [ageGroup, setAgeGroup] = useState("30-50");
+
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreviewUrl("");
+      return;
+    }
+    const url = URL.createObjectURL(selectedFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
 
   const handleDrop = (e) => {
     e.preventDefault();
     setDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file) setSelectedFile(file);
+  };
+
+  const handleClearFile = (e) => {
+    e.stopPropagation();
+    setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleSubmit = (e) => {
@@ -37,13 +54,14 @@ export default function UploadPanel({
           </h2>
         </div>
         <p className="page-subtitle">
-          Select a 2D brain MRI image (PNG, JPG, BMP, or TIFF). Once you click analyze, you will
-          automatically move to the AI visualization page.
+          Select a 2D brain MRI image (PNG, JPG, BMP, or TIFF). First we verify it is a brain MRI,
+          then move straight to the AI visualization page.
         </p>
 
         <form onSubmit={handleSubmit}>
           <div
             className={`upload-dropzone ${dragging ? "dragging" : ""}`}
+            style={{ padding: selectedFile ? "20px 18px" : "36px 20px" }}
             onClick={() => fileInputRef.current?.click()}
             onDragOver={(e) => {
               e.preventDefault();
@@ -59,13 +77,48 @@ export default function UploadPanel({
               style={{ display: "none" }}
               onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
             />
-            <FileImage size={34} color="#38bdf8" style={{ marginBottom: 8 }} />
-            <div style={{ fontSize: 14.5, fontWeight: 600 }}>
-              {selectedFile ? selectedFile.name : "Click to browse or drop a brain MRI image here"}
-            </div>
-            <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 6 }}>
-              Patient-independent research analysis
-            </div>
+
+            {selectedFile && previewUrl ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, flexWrap: "wrap" }}>
+                <img
+                  src={previewUrl}
+                  alt="Selected preview"
+                  style={{
+                    width: 84,
+                    height: 84,
+                    objectFit: "cover",
+                    borderRadius: 10,
+                    border: "1px solid #33486b",
+                    background: "#000",
+                  }}
+                />
+                <div style={{ textAlign: "left" }}>
+                  <div style={{ fontSize: 14, fontWeight: 600 }}>{selectedFile.name}</div>
+                  <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 3 }}>
+                    {(selectedFile.size / 1024).toFixed(1)} KB • Ready to verify &amp; analyze
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ marginTop: 8, padding: "5px 10px", fontSize: 12 }}
+                    onClick={handleClearFile}
+                  >
+                    <X size={13} />
+                    Change Image
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <FileImage size={34} color="#38bdf8" style={{ marginBottom: 8 }} />
+                <div style={{ fontSize: 14.5, fontWeight: 600 }}>
+                  Click to browse or drop a brain MRI image here
+                </div>
+                <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 6 }}>
+                  Patient-independent research analysis
+                </div>
+              </>
+            )}
           </div>
 
           <div className="form-grid">
@@ -104,8 +157,17 @@ export default function UploadPanel({
             style={{ width: "100%", marginTop: 18 }}
             disabled={!selectedFile || loading}
           >
-            {loading ? "Analyzing MRI Scan..." : "Analyze MRI & View Results"}
-            <ArrowRight size={16} />
+            {loading ? (
+              <>
+                <Loader2 size={16} className="spin" />
+                Checking Brain MRI &amp; Analyzing...
+              </>
+            ) : (
+              <>
+                Analyze MRI &amp; View Results
+                <ArrowRight size={16} />
+              </>
+            )}
           </button>
         </form>
       </section>

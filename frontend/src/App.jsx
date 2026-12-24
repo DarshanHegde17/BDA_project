@@ -126,6 +126,7 @@ export default function App() {
           <ReportPanel
             scan={selectedScan}
             onBackToViewer={() => setActivePage("viewer")}
+            onStartNewScan={() => setActivePage("upload")}
           />
         )}
 

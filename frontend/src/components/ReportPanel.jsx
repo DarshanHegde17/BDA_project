@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { AlertCircle, ArrowLeft, Download, FileText, Printer, ShieldAlert } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Copy, Download, FileText, PlusCircle, Printer, ShieldAlert } from "lucide-react";
 
-export default function ReportPanel({ scan, onBackToViewer }) {
+export default function ReportPanel({ scan, onBackToViewer, onStartNewScan }) {
   const [checkedItems, setCheckedItems] = useState({});
   const [reviewerName, setReviewerName] = useState("");
   const [reviewStatus, setReviewStatus] = useState("Pending Medical Review");
   const [clinicianNotes, setClinicianNotes] = useState("");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setCheckedItems({});
@@ -54,6 +55,34 @@ export default function ReportPanel({ scan, onBackToViewer }) {
     URL.revokeObjectURL(url);
   };
 
+  const handleCopySummary = async () => {
+    const g = report.guided_explanation || {};
+    const doctors = (g.specialists_to_consult || []).map((d) => `- ${d.doctor}: ${d.reason}`).join("\n");
+    const text = [
+      `NeuroAssist AI — Medical Review Report (${report.report_id})`,
+      `Scan: ${report.patient_independent_metadata?.source_filename} | ${report.patient_independent_metadata?.sequence} | ${report.patient_independent_metadata?.plane}`,
+      `Priority: ${report.review_priority}`,
+      `Structures: CSF ${metrics.csf_ventricles_pct}%, Gray Matter ${metrics.gray_matter_pct}%, White Matter ${metrics.white_matter_pct}%`,
+      tumorClassification?.available
+        ? `ResNet-50 Pattern (Research Only): ${tumorClassification.predicted_class} (${Math.round(tumorClassification.model_score * 100)}%)`
+        : "",
+      g.what_is_happening ? `\nWhat Is Happening:\n${g.what_is_happening}` : "",
+      doctors ? `\nRecommended Doctors to Consult:\n${doctors}` : "",
+      clinicianNotes ? `\nClinician Notes (${reviewerName || "Reviewer"}): ${clinicianNotes}` : "",
+      `\nNote: ${report.disclaimer}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore if clipboard blocked
+    }
+  };
+
   return (
     <section className="panel">
       <div className="panel-header">
@@ -75,6 +104,10 @@ export default function ReportPanel({ scan, onBackToViewer }) {
             {hasFlagged ? <AlertCircle size={13} /> : null}
             {report.review_priority}
           </span>
+          <button type="button" className="btn-secondary" onClick={handleCopySummary}>
+            {copied ? <Check size={14} color="#34d399" /> : <Copy size={14} />}
+            {copied ? "Copied!" : "Copy Summary"}
+          </button>
           <button type="button" className="btn-secondary" onClick={handleDownloadJson}>
             <Download size={14} />
             Export JSON
@@ -349,6 +382,10 @@ export default function ReportPanel({ scan, onBackToViewer }) {
         <button type="button" className="btn-secondary" onClick={onBackToViewer}>
           <ArrowLeft size={15} />
           Back to Scan Viewer
+        </button>
+        <button type="button" className="btn-primary" onClick={onStartNewScan}>
+          <PlusCircle size={15} />
+          Start New Scan
         </button>
       </div>
     </section>
