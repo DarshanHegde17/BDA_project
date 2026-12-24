@@ -1,0 +1,7 @@
+{
+  "name": "neuroassist-ai",
+  "private": true,
+  "scripts": {
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./start_local.ps1"
+  }
+}

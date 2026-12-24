@@ -1,0 +1,27 @@
+{
+  "id": "yousefmohamed20/brain-tumor-mri-accuracy-99",
+  "id_no": 48244010,
+  "title": "Brain tumor MRI Accuracy 99%",
+  "code_file": "brain-tumor-mri-accuracy-99.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "keywords": [
+    "computer vision",
+    "deep learning",
+    "neural networks",
+    "transfer learning",
+    "image classification"
+  ],
+  "dataset_sources": [
+    "masoudnickparvar/brain-tumor-mri-dataset"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:d3f015ec2413708a30a824fb9b1c5639ac31a9a62d35438fc3628b37fe3c6553",
+  "machine_shape": "None"
+}

@@ -1,0 +1,33 @@
+{
+  "architecture": "ResNet18",
+  "best_val_accuracy": 1.0,
+  "held_out_test_accuracy": 1.0,
+  "classification_report": {
+    "not_brain": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 200.0
+    },
+    "brain_mri": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 200.0
+    },
+    "accuracy": 1.0,
+    "macro avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 400.0
+    },
+    "weighted avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 400.0
+    }
+  },
+  "weights_path": "D:\\BDA\\backend\\models\\brain_detector.pt"
+}

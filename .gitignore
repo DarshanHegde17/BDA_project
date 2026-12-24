@@ -1,0 +1,11 @@
+backend/.venv/
+backend/.torch_cache/
+backend/data/uploads/
+backend/data/overlays/
+backend/data/hdfs_mirror/
+backend/data/db_fallback/
+backend/models/*.pt
+frontend/node_modules/
+datasets/
+**/__pycache__/
+*.pyc
