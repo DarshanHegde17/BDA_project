@@ -1,20 +1,50 @@
-import React from "react";
-import { AlertCircle, ArrowLeft, CheckSquare, Download, FileText, Printer, ShieldAlert } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { AlertCircle, ArrowLeft, Download, FileText, Printer, ShieldAlert } from "lucide-react";
 
 export default function ReportPanel({ scan, onBackToViewer }) {
+  const [checkedItems, setCheckedItems] = useState({});
+  const [reviewerName, setReviewerName] = useState("");
+  const [reviewStatus, setReviewStatus] = useState("Pending Medical Review");
+  const [clinicianNotes, setClinicianNotes] = useState("");
+
+  useEffect(() => {
+    setCheckedItems({});
+    setClinicianNotes("");
+    setReviewStatus("Pending Medical Review");
+  }, [scan?.scan_id]);
+
   if (!scan || !scan.report) {
     return null;
   }
 
   const { report } = scan;
   const metrics = report.anatomical_measurements || {};
+  const abn = report.abnormality_metrics || {};
   const findings = report.flagged_regions || [];
   const narrative = report.clinical_review_narrative || {};
+  const images = scan.images || {};
   const hasFlagged = findings.length > 0;
   const tumorClassification = report.tumor_classification;
+  const checklist = report.clinician_review_checklist || [];
+
+  const toggleChecklist = (idx) => {
+    setCheckedItems((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
 
   const handleDownloadJson = () => {
-    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+    const exportPayload = {
+      ...report,
+      clinician_signoff: {
+        reviewer_name: reviewerName || "Unspecified",
+        review_status: reviewStatus,
+        clinician_notes: clinicianNotes,
+        checklist_completed: checklist.map((item, idx) => ({
+          item,
+          checked: Boolean(checkedItems[idx]),
+        })),
+      },
+    };
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -34,7 +64,8 @@ export default function ReportPanel({ scan, onBackToViewer }) {
           <div style={{ fontSize: 12.5, color: "#94a3b8", marginTop: 4 }}>
             {report.patient_independent_metadata?.source_filename} •{" "}
             {report.patient_independent_metadata?.sequence} •{" "}
-            {report.patient_independent_metadata?.plane}
+            {report.patient_independent_metadata?.plane} • Age{" "}
+            {report.patient_independent_metadata?.age_group}
           </div>
         </div>
 
@@ -49,10 +80,27 @@ export default function ReportPanel({ scan, onBackToViewer }) {
           </button>
           <button type="button" className="btn-secondary" onClick={() => window.print()}>
             <Printer size={14} />
-            Print
+            Print / PDF
           </button>
         </div>
       </div>
+
+      {images.original && (
+        <div className="report-thumbs">
+          <div className="report-thumb-card">
+            <img src={images.original} alt="Original MRI" />
+            <div className="report-thumb-label">Original MRI</div>
+          </div>
+          <div className="report-thumb-card">
+            <img src={images.segmentation_overlay} alt="Brain Segmentation Overlay" />
+            <div className="report-thumb-label">Brain Segmentation</div>
+          </div>
+          <div className="report-thumb-card">
+            <img src={images.abnormality_heatmap} alt="Abnormality Heatmap" />
+            <div className="report-thumb-label">Abnormality Attention</div>
+          </div>
+        </div>
+      )}
 
       <div className="report-grid">
         <div className="subcard">
@@ -94,6 +142,21 @@ export default function ReportPanel({ scan, onBackToViewer }) {
                 className="metric-fill"
                 style={{ width: `${Math.min(metrics.white_matter_pct || 0, 100)}%`, background: "#818cf8" }}
               />
+            </div>
+          </div>
+
+          <div className="report-stat-strip">
+            <div className="report-stat-box">
+              <div style={{ color: "#94a3b8", fontSize: 11 }}>Parenchyma / CSF</div>
+              <strong>{metrics.parenchyma_to_csf_ratio}x</strong>
+            </div>
+            <div className="report-stat-box">
+              <div style={{ color: "#94a3b8", fontSize: 11 }}>CSF Symmetry</div>
+              <strong>{metrics.csf_bilateral_symmetry}</strong>
+            </div>
+            <div className="report-stat-box">
+              <div style={{ color: "#94a3b8", fontSize: 11 }}>Asymmetry Index</div>
+              <strong>{abn.global_asymmetry_index}</strong>
             </div>
           </div>
 
@@ -145,22 +208,67 @@ export default function ReportPanel({ scan, onBackToViewer }) {
           <div style={{ fontSize: 12, fontWeight: 700, color: "#94a3b8", marginBottom: 6 }}>
             REVIEWER CHECKLIST
           </div>
-          {(report.clinician_review_checklist || []).map((item, idx) => (
-            <div
+          {checklist.map((item, idx) => (
+            <label
               key={idx}
               style={{
                 display: "flex",
                 alignItems: "flex-start",
-                gap: 7,
+                gap: 8,
                 fontSize: 12.5,
                 color: "#cbd5e1",
-                marginBottom: 6,
+                marginBottom: 7,
+                cursor: "pointer",
               }}
             >
-              <CheckSquare size={14} color="#34d399" style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>{item}</span>
-            </div>
+              <input
+                type="checkbox"
+                checked={Boolean(checkedItems[idx])}
+                onChange={() => toggleChecklist(idx)}
+                style={{ marginTop: 3 }}
+              />
+              <span style={{ textDecoration: checkedItems[idx] ? "line-through" : "none", opacity: checkedItems[idx] ? 0.7 : 1 }}>
+                {item}
+              </span>
+            </label>
           ))}
+        </div>
+      </div>
+
+      <div className="subcard" style={{ marginTop: 16 }}>
+        <h3 className="subcard-title">Clinician Review Notes &amp; Sign-Off</h3>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 10 }}>
+          <div className="form-field">
+            <label>Reviewer Name / Role</label>
+            <input
+              type="text"
+              className="review-input"
+              placeholder="e.g., Dr. A. Sharma, Radiologist"
+              value={reviewerName}
+              onChange={(e) => setReviewerName(e.target.value)}
+            />
+          </div>
+          <div className="form-field">
+            <label>Review Status</label>
+            <select
+              className="review-input"
+              value={reviewStatus}
+              onChange={(e) => setReviewStatus(e.target.value)}
+            >
+              <option value="Pending Medical Review">Pending Medical Review</option>
+              <option value="Reviewed — Correlate Clinically">Reviewed — Correlate Clinically</option>
+              <option value="Reviewed — No Urgent Findings">Reviewed — No Urgent Findings</option>
+            </select>
+          </div>
+        </div>
+        <div className="form-field">
+          <label>Clinician Impression / Notes (included in Print &amp; JSON Export)</label>
+          <textarea
+            className="review-textarea"
+            placeholder="Enter radiological observations or follow-up recommendations..."
+            value={clinicianNotes}
+            onChange={(e) => setClinicianNotes(e.target.value)}
+          />
         </div>
       </div>
 
