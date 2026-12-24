@@ -22,6 +22,7 @@ export default function ReportPanel({ scan, onBackToViewer }) {
   const abn = report.abnormality_metrics || {};
   const findings = report.flagged_regions || [];
   const narrative = report.clinical_review_narrative || {};
+  const guided = report.guided_explanation;
   const images = scan.images || {};
   const hasFlagged = findings.length > 0;
   const tumorClassification = report.tumor_classification;
@@ -234,6 +235,70 @@ export default function ReportPanel({ scan, onBackToViewer }) {
           ))}
         </div>
       </div>
+
+      {guided && (
+        <div className="subcard" style={{ marginTop: 16 }}>
+          <h3 className="subcard-title">Easy-to-Read Report Guide &amp; Next Steps</h3>
+          <div className="report-grid" style={{ gap: 14 }}>
+            <div>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: "#7dd3fc", marginBottom: 4 }}>
+                1. What Is Happening
+              </div>
+              <p style={{ margin: "0 0 12px", fontSize: 13, lineHeight: 1.5, color: "#e2e8f0" }}>
+                {guided.what_is_happening}
+              </p>
+
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: "#7dd3fc", marginBottom: 4 }}>
+                2. About This Report
+              </div>
+              <p style={{ margin: "0 0 12px", fontSize: 13, lineHeight: 1.5, color: "#cbd5e1" }}>
+                {guided.about_this_report}
+              </p>
+
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: "#34d399", marginBottom: 4 }}>
+                3. What to Check Next
+              </div>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.55, color: "#cbd5e1" }}>
+                {(guided.what_to_check || []).map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: "#fbbf24", marginBottom: 4 }}>
+                4. Care &amp; Precautions
+              </div>
+              <ul style={{ margin: "0 0 12px", paddingLeft: 18, fontSize: 12.5, lineHeight: 1.55, color: "#cbd5e1" }}>
+                {(guided.general_care || []).map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: "#a5b4fc", marginBottom: 6 }}>
+                5. Which Doctor to Consult
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {(guided.specialists_to_consult || []).map((doc, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      background: "#0d1422",
+                      border: "1px solid #24324a",
+                      borderRadius: 8,
+                      padding: "8px 10px",
+                      fontSize: 12.5,
+                    }}
+                  >
+                    <strong style={{ color: "#e0e7ff" }}>{doc.doctor}</strong>
+                    <div style={{ color: "#94a3b8", marginTop: 2 }}>{doc.reason}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="subcard" style={{ marginTop: 16 }}>
         <h3 className="subcard-title">Clinician Review Notes &amp; Sign-Off</h3>

@@ -269,14 +269,15 @@ def create_app() -> Flask:
                 "age_group": age_group,
                 "sample_id": sample_id,
             }
+            tumor_classification = tumor_classifier.predict(upload_path)
             report = generate_medical_review_report(
                 scan_id=scan_id,
                 metadata=scan_meta,
                 preprocessed=preprocessed,
                 segmentation=segmentation,
                 abnormality=abnormality,
+                tumor_classification=tumor_classification,
             )
-            tumor_classification = tumor_classifier.predict(upload_path)
             report["tumor_classification"] = tumor_classification
 
             record = {
