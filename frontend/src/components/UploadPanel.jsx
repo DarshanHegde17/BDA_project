@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight, FileImage, Loader2, Sparkles, Upload, X } from "lucide-react";
+import { ArrowRight, Brain, FileCheck2, FileImage, Loader2, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
 
 export default function UploadPanel({
   samples,
@@ -45,7 +45,27 @@ export default function UploadPanel({
   };
 
   return (
-    <div className="upload-layout">
+    <div>
+      <div className="hero-banner">
+        <h2 className="hero-title">Smart Brain MRI Segmentation &amp; Review</h2>
+        <p className="hero-desc">
+          Upload a 2D brain MRI scan for automated structure segmentation, abnormality attention
+          highlighting, and a clear 5-point review summary.
+        </p>
+        <div className="hero-chips">
+          <span className="hero-chip">
+            <ShieldCheck size={13} color="#34d399" /> Brain MRI Gate
+          </span>
+          <span className="hero-chip">
+            <Brain size={13} color="#38bdf8" /> U-Net + ResNet-50
+          </span>
+          <span className="hero-chip">
+            <FileCheck2 size={13} color="#a5b4fc" /> Guided 5-Point Report
+          </span>
+        </div>
+      </div>
+
+      <div className="upload-layout">
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">
@@ -110,12 +130,14 @@ export default function UploadPanel({
               </div>
             ) : (
               <>
-                <FileImage size={34} color="#38bdf8" style={{ marginBottom: 8 }} />
-                <div style={{ fontSize: 14.5, fontWeight: 600 }}>
+                <div className="dropzone-halo">
+                  <FileImage size={28} />
+                </div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>
                   Click to browse or drop a brain MRI image here
                 </div>
-                <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 6 }}>
-                  Patient-independent research analysis
+                <div style={{ fontSize: 12.5, color: "#94a3b8", marginTop: 6 }}>
+                  Supports PNG, JPG, BMP, TIFF • Patient-independent analysis
                 </div>
               </>
             )}
@@ -204,6 +226,7 @@ export default function UploadPanel({
           ))}
         </div>
       </section>
+      </div>
     </div>
   );
 }
