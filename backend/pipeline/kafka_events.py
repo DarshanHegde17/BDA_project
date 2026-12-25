@@ -1,4 +1,5 @@
 import json
+import socket
 import uuid
 from collections import deque
 from datetime import datetime, timezone
@@ -8,6 +9,17 @@ try:
     from kafka import KafkaProducer
 except Exception:
     KafkaProducer = None
+
+
+def _kafka_port_open(bootstrap_servers: str, timeout_sec: float = 0.2) -> bool:
+    first = bootstrap_servers.split(",")[0].strip()
+    host, _, port_str = first.partition(":")
+    port = int(port_str) if port_str.isdigit() else 9092
+    try:
+        with socket.create_connection((host or "127.0.0.1", port), timeout=timeout_sec):
+            return True
+    except OSError:
+        return False
 
 
 class KafkaScanEventBus:
@@ -23,7 +35,8 @@ class KafkaScanEventBus:
         self._init_producer()
 
     def _init_producer(self) -> None:
-        if KafkaProducer is None:
+        if KafkaProducer is None or not _kafka_port_open(self.bootstrap_servers):
+            self._producer = None
             self._kafka_available = False
             return
         try:

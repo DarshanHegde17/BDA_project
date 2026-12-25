@@ -14,17 +14,22 @@ export default function App() {
   const [scans, setScans] = useState([]);
   const [selectedScan, setSelectedScan] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [connecting, setConnecting] = useState(true);
   const [error, setError] = useState("");
   const [popupMessage, setPopupMessage] = useState("");
 
   useEffect(() => {
-    (async () => {
+    let cancelled = false;
+    let timerId = null;
+
+    const loadInitialData = async (attempt = 0) => {
       try {
         const [h, smp, scn] = await Promise.all([
           fetchHealth(),
           fetchSamples(),
           fetchScans(),
         ]);
+        if (cancelled) return;
         setHealth(h);
         setSamples(smp.samples || []);
         const scanList = scn.scans || [];
@@ -32,10 +37,25 @@ export default function App() {
         if (scanList.length > 0) {
           setSelectedScan(scanList[0]);
         }
+        setConnecting(false);
+        setError("");
       } catch {
-        setError("Backend API unreachable. Open http://localhost:5173 with Flask running on port 5000.");
+        if (cancelled) return;
+        if (attempt < 15) {
+          setConnecting(true);
+          timerId = setTimeout(() => loadInitialData(attempt + 1), 2000);
+        } else {
+          setConnecting(false);
+          setError("Backend API unreachable. Run 'npm start' in d:\\BDA and wait ~10 seconds for Flask to start.");
+        }
       }
-    })();
+    };
+
+    loadInitialData(0);
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+    };
   }, []);
 
   const handleAnalyzeFile = async ({ file, sequence, plane, ageGroup }) => {
@@ -89,6 +109,22 @@ export default function App() {
       />
 
       <main className="main-content">
+        {connecting && !error && (
+          <div
+            style={{
+              marginBottom: 16,
+              padding: "12px 14px",
+              borderRadius: 9,
+              background: "rgba(56, 189, 248, 0.12)",
+              border: "1px solid rgba(56, 189, 248, 0.35)",
+              color: "#bae6fd",
+              fontSize: 13,
+            }}
+          >
+            Connecting to AI backend (loading PyTorch models)... this takes a few seconds after startup.
+          </div>
+        )}
+
         {error && (
           <div
             style={{
